@@ -1,0 +1,35 @@
+# Python 虚拟环境
+.venv/
+venv/
+env/
+
+# Python 字节码与缓存
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 敏感配置（严禁提交密钥）
+.env
+.env.local
+*.secret
+
+# 日志与临时测试报告
+logs/
+*.log
+07_综合项目/logs/*
+!07_综合项目/logs/.gitkeep
+07_综合项目/reports/*
+!07_综合项目/reports/.gitkeep
+
+# Playwright 录屏与失败截图
+test-results/
+playwright-report/
+
+# IDE 与系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
