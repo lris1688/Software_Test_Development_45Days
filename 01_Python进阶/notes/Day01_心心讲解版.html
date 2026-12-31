@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day01 心心讲解版 · 接口数据怎么拆</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#fff7f3;color:#3d2c35;line-height:1.85;font-size:17px}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+.hero{background:linear-gradient(135deg,#ffd9e3,#ffe9d6);border-radius:24px;padding:28px 22px;margin-bottom:18px}
+.tag{display:inline-block;background:#fff;color:#d14d72;font-weight:700;font-size:13px;padding:4px 12px;border-radius:999px}
+h1{font-size:28px;line-height:1.35;margin:12px 0 8px}h2{font-size:22px;margin:0 0 12px;color:#b8325c}h3{font-size:18px;margin:18px 0 6px}
+.card{background:#fff;border:1px solid #f3d7de;border-radius:20px;padding:22px 20px;margin-bottom:16px;box-shadow:0 4px 18px rgba(209,77,114,.06)}
+.say{background:#fff0f4;border-left:5px solid #ff8fab;border-radius:12px;padding:12px 16px;margin:14px 0}
+.warn{background:#fff7e0;border-left:5px solid #f2b705;border-radius:12px;padding:12px 16px;margin:14px 0}
+pre{background:#2b2135;color:#f7eaf1;border-radius:14px;padding:16px;overflow-x:auto;font-size:14.5px;line-height:1.7}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#ffeef3;color:#b8325c;padding:1px 6px;border-radius:6px;font-size:.92em}
+pre code{background:none;color:inherit;padding:0}
+table{width:100%;border-collapse:collapse;margin:12px 0}td,th{border-bottom:1px solid #f3d7de;padding:10px 8px;text-align:left;vertical-align:top}
+details{background:#fdf2f5;border-radius:14px;padding:14px 16px;margin:10px 0}summary{cursor:pointer;font-weight:700;color:#b8325c}
+.big{font-size:19px;font-weight:700}.muted{color:#8a6b76;font-size:15px}
+.step{display:flex;gap:12px;margin:14px 0}.num{flex:0 0 32px;height:32px;border-radius:50%;background:#ff8fab;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+</style></head><body><div class="wrap">
+<div class="hero"><span class="tag">Day 01 · 心心讲解版</span>
+<h1>接口返回一堆数据，<br>到底怎么拆？</h1>
+<p>玥玥别慌。今天只学一件事：<b>接口返回的数据长什么样，我们怎么安全地把想要的东西拿出来、查出问题。</b>看完这一页，你再回头看原课件，就会顺很多。</p></div>
+
+<div class="card"><h2>先看一眼：接口返回的到底是啥</h2>
+<p>你点开一个订单页面，手机背后其实在问服务器：“把玥玥的订单给我。”服务器回过来的，就是这样一包数据：</p>
+<pre><code>{
+  "code": 0,
+  "msg": "success",
+  "data": {
+    "user_id": 10086,
+    "orders": [
+      {"order_id": "ORD001", "amount": 99.5, "status": "PAID"},
+      {"order_id": "ORD002", "amount": 0.0, "status": "CANCELLED"}
+    ]
+  }
+}</code></pre>
+<div class="say"><b>说人话：</b>这就像一个快递大箱子（最外层），里面装着一个小箱子 <code>data</code>，小箱子里有一张写着用户编号的纸条 <code>user_id</code>，还有一个装订单的袋子 <code>orders</code>，袋子里每张订单又是一个小盒子。</div>
+<p>这种数据叫 <b>JSON</b>。到了 Python 里，它自动变成我们今天的四件工具。</p></div>
+
+<div class="card"><h2>四件工具，各管一件事</h2>
+<table>
+<tr><th>工具</th><th>长相</th><th>像什么</th><th>测开拿它干啥</th></tr>
+<tr><td><b>dict 字典</b></td><td><code>{"name": "玥玥"}</code></td><td>带标签的收纳盒，喊名字拿东西</td><td>装一条响应、一个用户、一张订单</td></tr>
+<tr><td><b>list 列表</b></td><td><code>[订单1, 订单2]</code></td><td>排队的队伍，有顺序</td><td>装订单列表、批量测试数据</td></tr>
+<tr><td><b>set 集合</b></td><td><code>{"id", "amount"}</code></td><td>只记“有没有”的名单，重复的自动去掉</td><td>查字段缺没缺、ID 重没重复</td></tr>
+<tr><td><b>tuple 元组</b></td><td><code>("PAID", "PENDING")</code></td><td>刻在石头上的规矩，改不了</td><td>装合法状态白名单这种常量</td></tr>
+</table>
+<p class="big">记住一句话：接口数据 = dict 套 list，list 再套 dict。</p>
+<p>拆数据，就是一层一层打开箱子。</p></div>
+
+<div class="card"><h2>坑一：直接伸手拿，拿不到就崩</h2>
+<p>想拿用户编号，新手会这样写：</p>
+<pre><code>user_id = resp["data"]["user_id"]</code></pre>
+<p>平时没问题。但哪天接口出 bug，返回的是这样：</p>
+<pre><code>{"code": 500, "msg": "服务器开小差", "data": null}</code></pre>
+<p><code>data</code> 是空的（Python 里叫 <code>None</code>），你再往里伸手，脚本当场崩掉报错。测试脚本一崩，后面的用例全跑不了，这在工作里很致命。</p>
+<div class="say"><b>安全写法：用 <code>.get()</code> 敲门再进。</b></div>
+<pre><code>data = resp.get("data") or {}      # data 是空的，就当成空盒子
+user_id = data.get("user_id")      # 拿不到就返回 None，不崩
+orders = data.get("orders") or []  # 订单袋子是空的，就当成空袋子</code></pre>
+<div class="warn"><b>最容易写错的一版：</b><code>resp.get("data", {})</code>。看起来给了默认值，但如果 <code>data</code> 明确是 <code>None</code>，它返回的还是 <code>None</code>，不是 <code>{}</code>。所以要用 <code>or {}</code> 兜底。面试爱问这个。</div></div>
+
+<div class="card"><h2>坑二：字段缺没缺，别一个个 if</h2>
+<p>每张订单必须有 <code>order_id</code>、<code>amount</code>、<code>status</code> 三个字段。笨办法是写三个 if。聪明办法用 set 做减法：</p>
+<pre><code>required = {"order_id", "amount", "status"}  # 应该有的
+actual = set(order.keys())                  # 实际有的
+missing = required - actual                 # 应该有减实际有 = 缺的</code></pre>
+<div class="say"><b>说人话：</b>拿着购物清单去对袋子，清单上划掉袋子里有的，剩下的就是忘买的。</div>
+<p>查重复 ID 也是 set 的活：准备一个空名单，每看到一个订单号先查名单里有没有，有就是重复了，没有就记上。</p>
+<pre><code>seen = set()
+for order in orders:
+    oid = order.get("order_id")
+    if oid in seen:
+        print("发现重复订单号:", oid)
+    seen.add(oid)</code></pre></div>
+
+<div class="card"><h2>坑三：改了用例数据，把模板也改了</h2>
+<p>写自动化时我们常备一个请求体模板，每条用例复制一份改一改。坑在这里：</p>
+<pre><code>base = {"user": {"id": 1}, "tags": ["smoke"]}
+case = base                 # 这不是复制！这是两个人共用同一个盒子
+case["tags"].append("regression")
+print(base["tags"])         # ['smoke', 'regression'] 模板被污染了！</code></pre>
+<div class="say"><b>说人话：</b><code>case = base</code> 就像给同一个盒子贴了两个名字，改哪个都是改同一个盒子。下一条用例拿到的模板已经脏了，查半天不知道为什么失败，俗称“串数据”。</div>
+<pre><code>import copy
+case = copy.deepcopy(base)  # 真复制一份新的，改它不影响模板</code></pre>
+<p><code>deepcopy</code> 就是把盒子连里面的小盒子一起完整复印一份。模板里套了字典或列表时，必须用它。</p></div>
+
+<div class="card"><h2>跟我走一遍完整流程</h2>
+<div class="step"><div class="num">1</div><div>先敲门拿 <code>data</code>，空的就兜底成 <code>{}</code>，再拿 <code>orders</code>，空的兜底成 <code>[]</code>。脚本永远不崩。</div></div>
+<div class="step"><div class="num">2</div><div>一张张翻订单：用 set 减法查字段缺没缺，用名单查订单号重没重复。</div></div>
+<div class="step"><div class="num">3</div><div>订单状态拿去和 tuple 白名单 <code>("PAID", "PENDING", "CANCELLED")</code> 对，不在名单里就是非法状态。</div></div>
+<div class="step"><div class="num">4</div><div>要造请求数据时，模板先 <code>deepcopy</code> 再改，模板永远干净。</div></div>
+<p class="big">这四步，就是接口自动化里天天在写的东西。</p></div>
+
+<div class="card"><h2>自测一下（点开看答案）</h2>
+<details><summary>1. resp 是 {"data": null}，resp.get("data", {}) 返回什么？</summary><p>返回 <code>None</code>，不是 <code>{}</code>。因为 data 这个键存在，只是值为空。所以要写 <code>resp.get("data") or {}</code>。</p></details>
+<details><summary>2. 想查接口少返回了哪个字段，最简洁的写法？</summary><p><code>required_fields - set(data.keys())</code>，set 差集一行搞定。</p></details>
+<details><summary>3. case = base 之后改 case，为什么 base 也变了？</summary><p>因为这不是复制，只是给同一个对象起了第二个名字。要真复制嵌套结构，用 <code>copy.deepcopy(base)</code>。</p></details></div>
+
+<div class="card"><h2>今天的练习（还是你自己写）</h2>
+<p>1. <code>validate_user_list_response(resp)</code>：校验用户列表响应，查缺字段、重复 <code>user_id</code>、非法 <code>role</code>，异常响应也不能崩。</p>
+<p>2. <code>build_order_payload(...)</code>：基于模板构造下单请求体，连续生成两份不同数据，原模板不能被污染。</p>
+<div class="say">提示就一句：第一题用今天的坑一加坑二，第二题用坑三。写到 <code>01_Python进阶/exercises/day01_exercise.py</code>，写好喊心心，我陪你逐行看，不直接给答案。</div>
+<p class="muted">看完这页再去翻原课件的完整代码示例，你会发现每一行都在干上面四步里的某一步。</p></div>
+</div></body></html>
